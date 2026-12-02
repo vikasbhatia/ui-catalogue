@@ -1,0 +1,49 @@
+# Upstream Sync
+# Keeps the fork's main branch up to date with Danil0v3s/ui-catalogue.
+#
+# Runs daily and can also be started manually from the Actions tab.
+# Upstream changes are merged, rather than fast-forwarded, so fork-specific
+# files such as this workflow are preserved. Merge conflicts stop the run
+# safely and require manual attention.
+
+name: Upstream Sync
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync upstream main
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: check out fork
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: fetch upstream
+        run: |
+          git remote add upstream https://github.com/Danil0v3s/ui-catalogue.git
+          git fetch upstream main
+
+      - name: merge upstream into main
+        run: git merge --no-edit upstream/main
+
+      - name: push updated main
+        run: git push origin HEAD:main
